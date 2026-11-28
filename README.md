@@ -4,14 +4,14 @@
 
 This project labels each sentence in a randomized trial abstract as **Background**, **Objective**, **Methods**, **Results**, or **Conclusions**. It benchmarks biomedical transformers against classical models and makes their predictions available side by side in an interactive website.
 
-The strongest study configuration, **PubMedBERT with position prompts and class-weighted loss**, reached **91.43% accuracy** and **0.8705 macro-F1** on **30,135 held-out sentences**. That was **4.10 macro-F1 points** above the strongest classical configuration in the study, logistic regression with positional features. [Benchmark results](results/metrics/phase4_comparison_benchmark.csv)
+The released **PubMedBERT model with position prompts and class-weighted loss** reached **91.41% accuracy** and **0.8702 macro-F1** on **30,135 held-out sentences**. That was **4.07 macro-F1 points** above the strongest classical configuration in the study, logistic regression with positional features. [Final report](docs/F26-07.pdf)
 
 **F26-07 · AI2002 Artificial Intelligence · Research & Development**\
 Department of Data Science, National University of Computer and Emerging Sciences\
 **Team** Azan Wasty (24L-2557), Nauman Iqbal (24L-2565), and Afras Shahnawaz (24L-2547)\
 **Instructor** Hajra Waheed
 
-[GitHub repository](https://github.com/Afras2077/Sentence-Role-Classification-in-Medical-Abstracts-Bio_ClinicalBERT-vs.-Classical-ML) · [Submission branch](https://github.com/Afras2077/Sentence-Role-Classification-in-Medical-Abstracts-Bio_ClinicalBERT-vs.-Classical-ML/tree/feature/hugging-face-model)
+[GitHub repository](https://github.com/Afras2077/Sentence-Role-Classification-in-Medical-Abstracts-Bio_ClinicalBERT-vs.-Classical-ML) · [Final report](docs/F26-07.pdf)
 
 ## Contents
 
@@ -88,47 +88,49 @@ The transformer experiments use a training batch size of 32, five epochs, a lear
 
 ## Held-out benchmark
 
+The released weights come from the **second run** (0.9141 accuracy, 0.8702 macro-F1). The original Phase 4 CSVs in `results/metrics/` and `results/live_*.csv` record the **first run** (0.9143 accuracy, 0.8705 macro-F1). [Released-run metrics](results/released_run/) · [First-run comparison CSV](results/metrics/phase4_comparison_benchmark.csv)
+
 | Study model | Accuracy | Weighted F1 | Macro-F1 |
 | --- | ---: | ---: | ---: |
-| **PubMedBERT + position + class weights** | **0.9143** | **0.9140** | **0.8705** |
+| **PubMedBERT + position + class weights** | **0.9141** | **0.9135** | **0.8702** |
 | Logistic regression + position | 0.8792 | 0.8788 | 0.8295 |
 | Bio_ClinicalBERT, text only | 0.8698 | 0.8689 | 0.8143 |
 | Logistic regression, text only | 0.8236 | 0.8232 | 0.7630 |
 | XGBoost, text only | 0.7862 | 0.7891 | 0.7305 |
 | Random Forest, text only | 0.7722 | 0.7726 | 0.7135 |
 
-Adding positional features raised logistic regression's macro-F1 by **6.65 points**. Positional logistic regression scored **1.52 points** above text-only Bio_ClinicalBERT. The final PubMedBERT configuration improved on Bio_ClinicalBERT by **5.62 points**. The Phase 3 report also compares text-only models using McNemar's exact test and a paired bootstrap that resamples abstracts. [Phase 3 report](results/reports/phase3_summary_report.md) · [Phase 4 report](results/reports/phase4_live_evaluation_report.md)
+Adding positional features raised logistic regression's macro-F1 by **6.65 points**. Positional logistic regression scored **1.52 points** above text-only Bio_ClinicalBERT. The released PubMedBERT model improved on Bio_ClinicalBERT by **5.59 points**. The Phase 3 report also compares text-only models using McNemar's exact test and a paired bootstrap that resamples abstracts. [Phase 3 report](results/reports/phase3_summary_report.md) · [First-run Phase 4 report](results/reports/phase4_live_evaluation_report.md)
 
 | PubMedBERT role | Precision | Recall | F1 | Test sentences |
 | --- | ---: | ---: | ---: | ---: |
-| Background | 0.7829 | 0.8238 | 0.8029 | 3,621 |
-| Objective | 0.7238 | 0.6695 | 0.6956 | 2,333 |
-| Methods | 0.9435 | 0.9700 | 0.9566 | 9,897 |
-| Results | 0.9681 | 0.9277 | 0.9475 | 9,713 |
-| Conclusions | 0.9387 | 0.9619 | 0.9502 | 4,571 |
+| Background | 0.7755 | 0.8451 | 0.8088 | 3,621 |
+| Objective | 0.7416 | 0.6494 | 0.6924 | 2,333 |
+| Methods | 0.9429 | 0.9703 | 0.9564 | 9,897 |
+| Results | 0.9705 | 0.9226 | 0.9460 | 9,713 |
+| Conclusions | 0.9319 | 0.9639 | 0.9476 | 4,571 |
 
 ### Agreement, validation scores, and runtime
 
 | Study model | Cohen's kappa | Validation macro-F1 | Training time (s) | Inference (s per 1,000 sentences) | Reported hardware |
 | --- | ---: | ---: | ---: | ---: | --- |
-| PubMedBERT + position + class weights | 0.8850 | 0.8726 | 4,998.9 | 1.723 | Tesla T4 |
+| PubMedBERT + position + class weights | 0.8847 | 0.8692 | 4,461.6 | 1.445 | Tesla T4 |
 | Logistic regression + position | 0.8378 | 0.8329 | 11.7 | 0.073 | CPU |
 | Bio_ClinicalBERT, text only | 0.8247 | 0.8253 | 4,999.7 | 1.656 | Tesla T4 |
 | Logistic regression, text only | 0.7630 | 0.7733 | 9.3 | 0.073 | CPU |
 | XGBoost, text only | 0.7149 | 0.7392 | 78.6 | 0.045 | CPU |
 | Random Forest, text only | 0.6946 | 0.7230 | 159.8 | 0.067 | CPU |
 
-These timings come from the research runs and reflect their recorded hardware. [Benchmark CSV](results/metrics/phase4_comparison_benchmark.csv)
+These timings come from the research runs and reflect their recorded hardware. [Final report](docs/F26-07.pdf)
 
 ### Phase 3 per-role results and significance tests
 
-| Role | Logistic regression F1 | Bio_ClinicalBERT precision | Bio_ClinicalBERT recall | Bio_ClinicalBERT F1 | F1 gain in Phase 4 |
+| Role | Logistic regression F1 | Bio_ClinicalBERT precision | Bio_ClinicalBERT recall | Bio_ClinicalBERT F1 | F1 gain for the released model |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Background | 0.655 | 0.701 | 0.752 | 0.726 | +0.0769 |
-| Objective | 0.614 | 0.699 | 0.614 | 0.654 | +0.0416 |
-| Methods | 0.904 | 0.927 | 0.950 | 0.938 | +0.0186 |
-| Results | 0.885 | 0.917 | 0.923 | 0.920 | +0.0275 |
-| Conclusions | 0.757 | 0.863 | 0.807 | 0.834 | +0.1162 |
+| Background | 0.655 | 0.701 | 0.752 | 0.726 | +0.0828 |
+| Objective | 0.614 | 0.699 | 0.614 | 0.654 | +0.0384 |
+| Methods | 0.904 | 0.927 | 0.950 | 0.938 | +0.0184 |
+| Results | 0.885 | 0.917 | 0.923 | 0.920 | +0.0260 |
+| Conclusions | 0.757 | 0.863 | 0.807 | 0.834 | +0.1136 |
 
 The Phase 3 significance tests compare text-only Bio_ClinicalBERT with each text-only classical baseline. The tests use 1,000 abstract-level bootstrap resamples and a Bonferroni threshold of 0.0167 for the three McNemar comparisons. [Per-role metrics](results/metrics/phase3_per_class_metrics.csv) · [Significance results](results/metrics/phase3_significance.csv)
 
@@ -140,30 +142,30 @@ The Phase 3 significance tests compare text-only Bio_ClinicalBERT with each text
 
 ## Error analysis and limitations
 
-PubMedBERT classified **27,553** of 30,135 test sentences correctly. Its largest error was **Objective → Background** (709 sentences), followed by **Background → Objective** (543). Accuracy was **78.50%** in the first position decile and **98.08%** in the last. Across sentence-length quartiles, accuracy ranged from **90.57% to 92.40%**. The Phase 5 notebook examines these patterns and generates the diagnostic figures. [Phase 5 notebook](notebooks/F26_07_phase_5.ipynb) · [Confusion matrix](results/metrics/phase4_confusion_matrix.csv) · [Position analysis](results/live_error_analysis_position.csv) · [Length analysis](results/live_error_analysis_length.csv)
+The released model classified **27,545** of 30,135 test sentences correctly. Its most common errors were **Objective → Background** (760 sentences) and **Background → Objective** (477), together accounting for **47.8%** of all errors. Accuracy was **78.88%** in the first position decile and **98.18%** in the last. Across sentence-length quartiles, accuracy ranged from **90.62% to 92.32%**. The Phase 5 notebook records the earlier diagnostic run. [Phase 5 notebook](notebooks/F26_07_phase_5.ipynb) · [Released confusion matrix](results/released_run/confusion_matrix.csv) · [Position analysis](results/released_run/live_error_analysis_position.csv) · [Length analysis](results/released_run/live_error_analysis_length.csv)
 
-The evaluation covers held-out abstracts from PubMed 20k RCT and one training seed. PubMedBERT, position prompts, and class weighting changed together, so the measured gain describes the combined configuration. One application for literature review is grouping reported outcomes separately from descriptions of study design. [Evaluation report](results/reports/phase4_live_evaluation_report.md)
+The evaluation covers held-out abstracts from PubMed 20k RCT. The two runs used the same training seed. PubMedBERT, position prompts, and class weighting changed together, so the measured gain describes the combined configuration. One application for literature review is grouping reported outcomes separately from descriptions of study design. [Final report](docs/F26-07.pdf)
 
 ### Confusion patterns and subgroup results
 
-The Phase 4 report counts 2,582 errors, compared with 3,923 for the Phase 3 text-only transformer, a reduction of 1,341 errors (34.2%). Other frequent errors were Results → Methods (428), Results → Conclusions (267), Methods → Results (160), and Conclusions → Results (123). [Evaluation report](results/reports/phase4_live_evaluation_report.md)
+The final report counts 2,590 errors, compared with 3,923 for the Phase 3 text-only transformer, a reduction of 1,333 errors (34.0%). Other frequent errors were Results → Methods (441), Results → Conclusions (303), Methods → Results (148), and Conclusions → Results (114). [Final report](docs/F26-07.pdf)
 
 | Abstract position decile | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Accuracy | 78.50% | 84.54% | 90.35% | 93.26% | 95.83% | 97.13% | 96.15% | 93.18% | 93.93% | 98.08% |
+| Accuracy | 78.88% | 84.44% | 90.55% | 93.36% | 95.68% | 97.22% | 95.89% | 92.73% | 93.60% | 98.18% |
 
 | Sentence length quartile | Characters | Accuracy |
 | --- | --- | ---: |
-| Q1 | At most 86 | 91.74% |
-| Q2 | 87–134 | 91.01% |
-| Q3 | 135–196 | 90.57% |
-| Q4 | At least 197 | 92.40% |
+| Q1 | At most 96 | 91.67% |
+| Q2 | 97–138 | 91.01% |
+| Q3 | 139–190 | 90.62% |
+| Q4 | At least 191 | 92.32% |
 
-The subgroup audit measured Objective recall at 0.6695 and Methods recall at 0.9700, a recall ratio of 0.6902. Accuracy at the abstract boundaries was 84.89% and accuracy in the interior was 93.14%, a ratio of 0.9114. The shortest and longest sentence quartiles differed by 0.66 accuracy points. [Subgroup audit](results/live_fairness_audit.csv)
+The subgroup audit measured Objective recall at 0.6494 and Methods recall at 0.9703, a recall ratio of 0.6693. Accuracy at the abstract boundaries was 85.17% and accuracy in the interior was 93.03%, a ratio of 0.9155. The shortest and longest sentence quartiles differed by 0.65 accuracy points. [Released-run audit](results/released_run/live_fairness_audit.csv)
 
 ## Future work on evidence retrieval
 
-Sentence roles could help retrieval systems group text into evidence units, distinguish trial findings from background, and select Results and Conclusions sentences for review. A follow-up study could compare role-aware and standard retrieval and measure the effect on evidence coverage and factual grounding. [Project report currently in the repository](docs/F26-07.pdf)
+Sentence roles could help retrieval systems group text into evidence units, distinguish trial findings from background, and select Results and Conclusions sentences for review. A follow-up study could compare role-aware and standard retrieval and measure the effect on evidence coverage and factual grounding. [Final report](docs/F26-07.pdf)
 
 ## Implementation challenges
 
@@ -178,10 +180,10 @@ From the repository root, install the research dependencies with `python -m pip 
 
 ### Setup
 
-Use Python 3.12 and clone the submission branch.
+Use Python 3.12 and clone the repository. The submission is on the default branch, `main`.
 
 ```bash
-git clone --branch feature/hugging-face-model https://github.com/Afras2077/Sentence-Role-Classification-in-Medical-Abstracts-Bio_ClinicalBERT-vs.-Classical-ML.git medical-abstracts
+git clone https://github.com/Afras2077/Sentence-Role-Classification-in-Medical-Abstracts-Bio_ClinicalBERT-vs.-Classical-ML.git medical-abstracts
 cd medical-abstracts
 python -m venv .venv
 ```
@@ -200,7 +202,7 @@ Use [Try the model](#interactive-website) for interactive predictions. To reprod
 | --- | --- |
 | [Dataset exploration](notebooks/01_data_exploration.ipynb) | Explore abstract lengths, role frequencies, and sentence positions. |
 | [Phase 3 models and significance tests](notebooks/F26-07.ipynb) | Fit the classical baselines and Bio_ClinicalBERT and compare their test performance. |
-| [Phase 4 PubMedBERT training](notebooks/F26_07_improved_transformer.ipynb) | Fine-tune the final configuration and export the held-out predictions and metrics. |
+| [Phase 4 PubMedBERT training](notebooks/F26_07_improved_transformer.ipynb) | Fine-tune the final configuration, export its weights and metrics, and verify that reloading preserves predictions. |
 | [Phase 5 diagnostic figures](notebooks/F26_07_phase_5.ipynb) | Examine confusion pairs, position, sentence length, and per-role performance. |
 
 The Phase 4 command-line entry point accepts paths to the included splits.
@@ -236,7 +238,7 @@ The modular parser reads the included PubMed RCT files into data frames with the
 | Setup and usage | [Research environment setup](#setup) · [Usage](#usage) |
 | Scripts and supporting files | [Training and evaluation scripts](scripts/) · [Requirements](requirements.txt) · [Configuration](configs/) · [Dataset splits](pubmed-rct/PubMed_20k_RCT/) · [Results](results/) |
 | Website and model files | [Website](index.html) · [Inference endpoints](api/) · [Vercel configuration](vercel.json) · [Classical model bundle](models/classical/demo.joblib) |
-| Final report | The updated submission PDF is pending. [Project report currently in the repository](docs/F26-07.pdf) |
+| Final report | [F26-07 Final Report](docs/F26-07.pdf) |
 
 ## References
 

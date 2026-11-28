@@ -1,0 +1,2 @@
+Minority_Role,Minority_Recall,Majority_Role,Majority_Recall,Recall_Disparity_Ratio,Boundary_Accuracy,Interior_Accuracy,Boundary_Disparity_Ratio,Length_Disparity_Ratio
+OBJECTIVE,0.6494,METHODS,0.9703,0.6693,0.8517,0.9303,0.9155,0.9986

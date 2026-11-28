@@ -452,7 +452,7 @@ p.lead{font:400 20px/1.62 var(--fd)}p.b{font:400 18px/1.68 var(--fd);max-width:6
           <div class="wc-stats m">
            <span>True Role: <b>RESULTS</b></span> &middot;
            <span>Recall: <b>92.8%</b></span> &middot;
-           <span>Position d6 Accuracy: <b>96.2%</b></span>
+           <span>Position d6 Accuracy: <b>95.9%</b></span>
           </div>
          </div>
         </div>
@@ -488,14 +488,14 @@ p.lead{font:400 20px/1.62 var(--fd)}p.b{font:400 18px/1.68 var(--fd);max-width:6
   <div style="border-left:1px solid var(--ln)"><h3>Position prefix</h3><p>Line number, abstract length and relative position are written in front of every sentence before tokenising.</p><code>[LINE i OF N] [PCT n%]</code></div>
   <div style="border-left:1px solid var(--ln)"><h3>Class-weighted loss</h3><p>Inverse class frequency, so rare roles count for more.</p><div id="wts" style="display:flex;flex-direction:column;gap:4px"></div></div>
  </div>
- <p class="m">5 epochs, batch 32, max length 128, learning rate 2e-5, Colab T4, seed 42. The epoch-2 checkpoint was kept (dev macro-F1 0.8726)</p>
+ <p class="m">5 epochs, batch 32, max length 128, learning rate 2e-5, Colab T4, seed 42. The epoch-2 checkpoint was kept (dev macro-F1 0.8692)</p>
 </section>
 
 <section class="sec" id="results" style="--c:var(--c3)">
-  <h2>PubMedBERT with position reaches 0.8705 macro-F1</h2>
+  <h2>PubMedBERT with position reaches 0.8702 macro-F1</h2>
  <div class="seg" id="mt" style="align-self:flex-start"></div>
  <div class="card" id="board"></div>
- <h2 style="font-size:28px;margin-top:24px">Where the remaining 2,582 errors go</h2>
+ <h2 style="font-size:28px;margin-top:24px">Where the remaining 2,590 errors go</h2>
  <p class="b">Choose a true role to see how its sentences were labelled.</p>
  <div class="card exp"><aside id="roles"></aside><div class="xb" id="xb"></div></div>
 </section>
@@ -538,9 +538,9 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const R=['Background','Objective','Methods','Results','Conclusions'],fm=v=>v.toLocaleString('en-US');
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(x,a,b)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const A=[.7850,.8454,.9035,.9326,.9583,.9713,.9615,.9318,.9393,.9808],RC=[.8238,.6695,.9700,.9277,.9619],SU=[3621,2333,9897,9713,4571];
-const K=[[2983,543,76,8,11],[709,1562,56,6,0],[77,51,9600,160,9],[5,2,428,9011,267],[36,0,15,123,4397]];
-const F3=[[.701,.752,.726],[.699,.614,.654],[.927,.950,.938],[.917,.923,.920],[.863,.807,.834]],F4=[[.7829,.8238,.8029],[.7238,.6695,.6956],[.9435,.9700,.9566],[.9681,.9277,.9475],[.9387,.9619,.9502]];
+const A=[.7888,.8444,.9055,.9336,.9568,.9722,.9589,.9273,.9360,.9818],RC=[.8451,.6494,.9703,.9226,.9639],SU=[3621,2333,9897,9713,4571];
+const K=[[3060,477,69,6,9],[760,1515,54,4,0],[88,48,9603,148,10],[5,3,441,8961,303],[33,0,18,114,4406]];
+const F3=[[.701,.752,.726],[.699,.614,.654],[.927,.950,.938],[.917,.923,.920],[.863,.807,.834]],F4=[[.7755,.8451,.8088],[.7416,.6494,.6924],[.9429,.9703,.9564],[.9705,.9226,.9460],[.9319,.9639,.9476]];
 const hdr=$('#hd'),hh=()=>hdr.offsetHeight;
 function setHH(){document.documentElement.style.setProperty('--hh',hdr.offsetHeight+'px')}
 /* menu */
@@ -924,7 +924,7 @@ $('#prev').addEventListener('click', () => goStep(curS - 1));
 $('#next').addEventListener('click', () => goStep(curS + 1));
 
 /* board */
-const M=[['PubMedBERT + position + weights',.8705,.9143,.8850,4998.9,1.723],['LogReg + position',.8295,.8792,.8378,11.7,.073],['Bio ClinicalBERT',.8143,.8698,.8247,4999.7,1.656],['LogReg, text only',.7630,.8236,.7630,9.3,.073],['XGBoost, text only',.7305,.7862,.7149,78.6,.045],['Random Forest, text only',.7135,.7722,.6946,159.8,.067]];
+const M=[['PubMedBERT + position + weights',.8702,.9141,.8847,4461.6,1.445],['LogReg + position',.8295,.8792,.8378,11.7,.073],['Bio ClinicalBERT',.8143,.8698,.8247,4999.7,1.656],['LogReg, text only',.7630,.8236,.7630,9.3,.073],['XGBoost, text only',.7305,.7862,.7149,78.6,.045],['Random Forest, text only',.7135,.7722,.6946,159.8,.067]];
 const MT=[['Macro-F1',1,1],['Accuracy',2,1],['Kappa',3,1],['Train time',4,0],['Inference',5,0]];let mi=0;
 $('#mt').innerHTML=MT.map((m,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}">${m[0]}</button>`).join('');
 const bd=$('#board');
@@ -947,8 +947,8 @@ function drawX(){const row=K[ri],f3=F3[ri][2],f4=F4[ri][2];
  $('#xp').innerHTML=`F1 for ${R[ri].toLowerCase()}: Bio ClinicalBERT <span class="n">${f3.toFixed(3)}</span> to PubMedBERT <span class="n">${f4.toFixed(3)}</span> (${f4>f3?'+':''}${((f4-f3)*100).toFixed(1)} pts). Precision ${F4[ri][0].toFixed(3)}, recall ${F4[ri][1].toFixed(3)}`}
 $('#roles').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ri=+b.dataset.i;drawX()}});drawX();
 /* recommendation */
-function drawRec(g){$('#rec').innerHTML=g?`<span class="m">Accuracy first</span><h3>PubMedBERT + position + class weights</h3><p class="b">0.8705 macro-F1 and 0.9143 accuracy, the best on every reported metric. It needs a GPU: 1.723 s per 1,000 sentences on a T4 and about 33 minutes to reach the epoch-2 checkpoint.</p>`:
- `<span class="m">Cost first</span><h3>Logistic regression + position</h3><p class="b">Keeps 95.3% of the best macro-F1 (0.8295 against 0.8705), trains 171 times faster (11.7 s against 1,999.6 s) and runs inference 23.6 times faster, on a CPU. It is the better fit for batch indexing on CPU-only machines.</p>`}
+function drawRec(g){$('#rec').innerHTML=g?`<span class="m">Accuracy first</span><h3>PubMedBERT + position + class weights</h3><p class="b">0.8702 macro-F1 and 0.9141 accuracy, the best classification scores in the benchmark. On a T4, inference took 1.445 s per 1,000 sentences and the five-epoch training run took 4,461.6 s.</p>`:
+ `<span class="m">Cost first</span><h3>Logistic regression + position</h3><p class="b">Keeps 95.3% of the best macro-F1 (0.8295 against 0.8702). It trained in 11.7 s on a CPU and took 0.073 s per 1,000 sentences, compared with 4,461.6 s and 1.445 s on a T4 for PubMedBERT. It is the better fit for batch indexing on CPU-only machines.</p>`}
 $('#hw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...$('#hw').children].forEach(x=>x.setAttribute('aria-pressed',x===b));drawRec(b.dataset.h==='g');if(!reduce)$('#rec').animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:350,easing:'cubic-bezier(.2,.7,.2,1)'})});drawRec(true);
 /* scroll loop */
 let q=0;
