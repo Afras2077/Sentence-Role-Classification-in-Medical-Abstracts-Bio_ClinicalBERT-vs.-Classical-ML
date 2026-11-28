@@ -18,6 +18,16 @@
 
 ---
 
+## Website inference
+
+The **Try the model** form splits an abstract into sentences and shows predictions side by side. `/api/classify` calls the [Hugging Face Space](https://huggingface.co/spaces/CoderGamax/medical-abstract-api) with each sentence and its position in the abstract. `/api/baselines` uses the same sentences for text-only logistic regression, logistic regression with positional features, XGBoost, and Random Forest. The demo examples have reference labels for scoring. The table uses the reported PubMedBERT macro-F1 and the fitted classical models' macro-F1 on the same held-out test set.
+
+For a local preview, install the website dependencies with `python -m pip install .` using Python 3.12. Run `node scripts/serve.mjs` with Node.js 20 or later and open [http://127.0.0.1:3000](http://127.0.0.1:3000). Set `HF_TOKEN` server-side to authenticate requests and use your account's ZeroGPU quota. Set `HF_INFERENCE_URL` to override the prediction URL.
+
+Run `python -m scripts.train_demo_models` to regenerate the bundled classical models from the PubMed 20k RCT training split. The live XGBoost fit uses a stratified sample of 18,000 training sentences, 40 boosting rounds, and 32 histogram bins. The study's XGBoost benchmark uses the full training split and 300 rounds.
+
+---
+
 ## 📖 Table of Contents
 
 - [Overview & Problem Statement](#-overview--problem-statement)

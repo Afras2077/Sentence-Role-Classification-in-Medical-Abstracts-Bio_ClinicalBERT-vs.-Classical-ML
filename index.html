@@ -270,6 +270,22 @@ p.lead{font:400 20px/1.62 var(--fd)}p.b{font:400 18px/1.68 var(--fd);max-width:6
 /* walkthrough refined */
 .flow{gap:0}.flow i{min-width:0;box-shadow:inset -3px 0 0 var(--s);transition:flex-grow .6s var(--e)}
 .grid3>div{gap:10px}
+/* live classifier */
+.live-form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:18px}
+.live-form label{font-weight:600}
+.live-form textarea{width:100%;min-height:120px;resize:none;overflow-y:hidden;padding:12px;border:1px solid var(--ln);border-radius:9px;background:var(--s2);color:var(--t1);font:inherit}
+.live-form button[type=submit]{justify-self:start;padding:8px 14px;border-radius:9px;background:var(--acs);color:var(--ac);font-weight:700}
+.live-form button:disabled{opacity:.6;cursor:wait}
+.live-demos{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.live-demos button{padding:5px 10px;border:1px solid var(--ln);border-radius:9px;background:var(--s2);font-size:14px}
+.live-demos button:enabled:hover{border-color:var(--ac);color:var(--ac)}
+.live-table-wrap{overflow-x:auto;margin-top:10px}
+.live-table{width:100%;min-width:800px;border-collapse:collapse;text-align:left;font-size:14px;color:var(--t2)}
+.live-table :is(th,td){padding:9px 8px;border-bottom:1px solid var(--ln);vertical-align:top}
+.live-table th[scope=row]{min-width:220px;font-weight:500}
+.live-table small{display:block;color:var(--t3);white-space:nowrap}
+.live-table .match{color:var(--c3)}
+.live-table .miss{color:var(--c2)}
 </style>
 
 <header id="hd">
@@ -492,6 +508,28 @@ p.lead{font:400 20px/1.62 var(--fd)}p.b{font:400 18px/1.68 var(--fd);max-width:6
  <div><b>Descriptive results</b>The gap to logistic regression compares configurations, not a tested explanation.</div>
  <div><b>Sentence by sentence</b>Neighbouring sentences are not used yet. A BiLSTM-CRF or cross-sentence transformer is the next test.</div></div>
 </section>
+<section class="sec" id="try-model" style="--c:var(--ac)">
+ <h2>Try the model</h2>
+ <form class="card live-form" id="live-form" aria-describedby="live-help">
+  <label for="live-abstract">Medical abstract</label>
+  <p class="m" id="live-help">Paste an abstract to compare five models on each sentence. PubMedBERT predictions use Hugging Face.</p>
+  <div class="live-demos" role="group" aria-labelledby="live-demo-label">
+   <span class="m" id="live-demo-label">Load a fictional example</span>
+   <button type="button" data-demo="hypertension">Blood pressure pills</button>
+   <button type="button" data-demo="exercise">Exercise for knee pain</button>
+   <button type="button" data-demo="reminders">Clinic visit reminders</button>
+  </div>
+  <textarea id="live-abstract" maxlength="6000" required></textarea>
+  <button type="submit">Classify abstract</button>
+  <p class="m" id="live-status" role="status"></p>
+  <div id="live-results" hidden>
+   <p class="m">Model headings show macro-F1 on the held-out PubMed RCT test set. The live XGBoost demo trains on 18,000 sentences for 40 rounds. <a href="#results">See study benchmarks</a>.</p>
+   <div class="live-table-wrap" role="region" aria-label="Sentence predictions by model" tabindex="0">
+    <table class="live-table" id="live-comparison" aria-label="Sentence predictions by model"></table>
+   </div>
+  </div>
+ </form>
+</section>
 <footer><b>Azan Wasty, Nauman Iqbal, Afras Shahnawaz &middot; Instructor Hajra Waheed</b>AI2002 Artificial Intelligence, Track A, Research and Development</footer>
 </main>
 
@@ -506,7 +544,7 @@ const F3=[[.701,.752,.726],[.699,.614,.654],[.927,.950,.938],[.917,.923,.920],[.
 const hdr=$('#hd'),hh=()=>hdr.offsetHeight;
 function setHH(){document.documentElement.style.setProperty('--hh',hdr.offsetHeight+'px')}
 /* menu */
-const SEC=[['background','Background','var(--c0)'],['objective','Objective','var(--c1)'],['how-it-works','How it works','var(--ac)'],['methods','Methods','var(--c2)'],['results','Results','var(--c3)'],['conclusions','Conclusions','var(--c4)']];
+const SEC=[['background','Background','var(--c0)'],['objective','Objective','var(--c1)'],['how-it-works','How it works','var(--ac)'],['methods','Methods','var(--c2)'],['results','Results','var(--c3)'],['conclusions','Conclusions','var(--c4)'],['try-model','Try the model','var(--ac)']];
 const nav=$('#nav');
 nav.innerHTML='<span class="ind" id="ind"></span>'+SEC.map(([id,l,c])=>`<a href="#${id}" data-id="${id}" style="--c:${c}"><span>${l}</span></a>`).join('');
 let curId='';
@@ -924,6 +962,171 @@ addEventListener('scroll',req,{passive:true});
 addEventListener('resize',()=>{setHH();setActive(curId||activeId(),true);req()});
 setHH();setActive(activeId(),true);tick();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{setHH();setActive(curId,true);tick()});
+
+const liveForm = $('#live-form');
+const liveAbstract = $('#live-abstract');
+const liveButton = liveForm.querySelector('button[type="submit"]');
+const liveStatus = $('#live-status');
+const liveResults = $('#live-results');
+const liveComparison = $('#live-comparison');
+const liveDemos = liveForm.querySelectorAll('[data-demo]');
+const formatScore = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 2 });
+const comparisonModels = [
+  ['pubmedbert', 'PubMedBERT'],
+  ['logreg_position', 'LogReg + position'],
+  ['logreg', 'LogReg (text)'],
+  ['xgboost', 'XGBoost (demo)'],
+  ['random_forest', 'Random Forest'],
+];
+const demoAbstracts = {
+  hypertension: {
+    text: S.map(([, sentence]) => `${sentence}.`).join(' '),
+    roles: S.map(([role]) => R[role].toUpperCase()),
+  },
+  exercise: {
+    text: 'Knee osteoarthritis can make it difficult for adults to stay physically active. We evaluated whether supervised exercise reduced knee pain. In a randomised trial, 120 adults received either a supervised exercise programme or an information booklet for eight weeks. Participants recorded their pain on a ten-point scale at baseline and after eight weeks. Pain scores fell by 1.8 points in the exercise group and 0.6 points in the booklet group. Supervised exercise reduced short-term knee pain in this study.',
+    roles: ['BACKGROUND', 'OBJECTIVE', 'METHODS', 'METHODS', 'RESULTS', 'CONCLUSIONS'],
+  },
+  reminders: {
+    text: 'Missed follow-up visits can interrupt ongoing care. We tested whether text reminders increased clinic attendance. We randomly assigned 240 patients to receive a text reminder two days before their appointment or to receive usual scheduling instructions. Attendance was 86% in the reminder group and 74% in the usual-care group. Text reminders improved attendance at scheduled follow-up visits.',
+    roles: ['BACKGROUND', 'OBJECTIVE', 'METHODS', 'RESULTS', 'CONCLUSIONS'],
+  },
+};
+
+function clearLiveResults() {
+  liveResults.hidden = true;
+  liveComparison.replaceChildren();
+}
+
+function roleName(label) {
+  return R.find(name => name.toUpperCase() === label) || label;
+}
+
+function renderComparison(sentences, predictions, benchmarks, reference) {
+  const head = liveComparison.createTHead().insertRow();
+  const columns = [['sentence', 'Sentence'], ...(reference ? [['reference', 'Reference role']] : []), ...comparisonModels];
+  for (const [key, name] of columns) {
+    const cell = document.createElement('th');
+    cell.scope = 'col';
+    cell.textContent = name;
+    const metrics = [];
+    if (Number.isFinite(benchmarks[key])) metrics.push(`${benchmarks[key].toFixed(4)} F1`);
+    const labels = predictions[key];
+    if (reference && labels) {
+      const matches = labels.filter(({ label }, index) => label === reference[index]).length;
+      metrics.push(`${matches}/${reference.length} correct`);
+    }
+    if (metrics.length) {
+      const detail = document.createElement('small');
+      detail.textContent = metrics.join(' · ');
+      cell.append(detail);
+    }
+    head.append(cell);
+  }
+
+  const body = liveComparison.createTBody();
+  sentences.forEach((sentence, index) => {
+    const row = body.insertRow();
+    const label = document.createElement('th');
+    label.scope = 'row';
+    label.textContent = sentence;
+    row.append(label);
+    if (reference) row.insertCell().textContent = roleName(reference[index]);
+    for (const [key] of comparisonModels) {
+      const cell = row.insertCell();
+      const prediction = predictions[key]?.[index];
+      if (!prediction) {
+        cell.textContent = 'Unavailable';
+        continue;
+      }
+      cell.textContent = roleName(prediction.label);
+      if (reference) {
+        const correct = prediction.label === reference[index];
+        cell.classList.add(correct ? 'match' : 'miss');
+        cell.title = correct ? 'Matches the reference role' : 'Differs from the reference role';
+      }
+      const confidence = document.createElement('small');
+      confidence.textContent = formatScore.format(prediction.score);
+      cell.append(confidence);
+    }
+  });
+  liveResults.hidden = false;
+}
+
+async function requestPredictions(path, sentences) {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sentences }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'The classifier could not process this abstract.');
+  return data;
+}
+
+function resizeLiveAbstract() {
+  liveAbstract.style.height = 'auto';
+  const borders = liveAbstract.offsetHeight - liveAbstract.clientHeight;
+  liveAbstract.style.height = `${liveAbstract.scrollHeight + borders}px`;
+}
+
+liveAbstract.addEventListener('input', resizeLiveAbstract);
+addEventListener('resize', resizeLiveAbstract);
+document.fonts?.ready.then(resizeLiveAbstract);
+resizeLiveAbstract();
+
+for (const demo of liveDemos) {
+  demo.addEventListener('click', () => {
+    liveAbstract.value = demoAbstracts[demo.dataset.demo].text;
+    resizeLiveAbstract();
+    clearLiveResults();
+    liveStatus.textContent = 'Example loaded.';
+  });
+}
+
+liveForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (liveButton.disabled) return;
+  const abstract = liveAbstract.value;
+  clearLiveResults();
+  if (!abstract.trim()) {
+    liveStatus.textContent = 'Enter an abstract to classify.';
+    return;
+  }
+
+  liveButton.disabled = true;
+  liveDemos.forEach(demo => { demo.disabled = true; });
+  liveAbstract.readOnly = true;
+  liveStatus.textContent = 'Classifying sentences…';
+  try {
+    const { splitSentences, maxSentences } = await import('/sentences.mjs');
+    const sentences = splitSentences(abstract);
+    if (sentences.length > maxSentences) {
+      liveStatus.textContent = `Enter an abstract with ${maxSentences} sentences or fewer.`;
+      return;
+    }
+    const [transformer, classical] = await Promise.allSettled([
+      requestPredictions('/api/classify', sentences),
+      requestPredictions('/api/baselines', sentences),
+    ]);
+    if (transformer.status === 'fulfilled' || classical.status === 'fulfilled') {
+      const reference = Object.values(demoAbstracts).find(demo => demo.text === abstract.trim())?.roles;
+      const predictions = { ...classical.value?.predictions, pubmedbert: transformer.value?.predictions };
+      const benchmarks = { ...classical.value?.macroF1, pubmedbert: M[0][1] };
+      renderComparison(sentences, predictions, benchmarks, reference?.length === sentences.length ? reference : null);
+    }
+    const errors = [];
+    if (transformer.status === 'rejected') errors.push(`PubMedBERT unavailable. ${transformer.reason.message}`);
+    if (classical.status === 'rejected') errors.push(`Classical models unavailable. ${classical.reason.message}`);
+    liveStatus.textContent = errors.join(' ') || `Compared five models on ${sentences.length} ${sentences.length === 1 ? 'sentence' : 'sentences'}.`;
+  } catch {
+    liveStatus.textContent = 'Could not reach the classifier. Try again.';
+  } finally {
+    liveButton.disabled = false;
+    liveDemos.forEach(demo => { demo.disabled = false; });
+    liveAbstract.readOnly = false;
+  }
+});
 </script>
 
 </body></html>
