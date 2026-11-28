@@ -274,8 +274,11 @@ p.lead{font:400 20px/1.62 var(--fd)}p.b{font:400 18px/1.68 var(--fd);max-width:6
 .live-form{display:grid;gap:12px;padding:18px}
 .live-form label{font-weight:600}
 .live-form textarea{width:100%;min-height:120px;resize:vertical;padding:12px;border:1px solid var(--ln);border-radius:9px;background:var(--s2);color:var(--t1);font:inherit}
-.live-form button{justify-self:start;padding:8px 14px;border-radius:9px;background:var(--acs);color:var(--ac);font-weight:700}
+.live-form button[type=submit]{justify-self:start;padding:8px 14px;border-radius:9px;background:var(--acs);color:var(--ac);font-weight:700}
 .live-form button:disabled{opacity:.6;cursor:wait}
+.live-demos{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.live-demos button{padding:5px 10px;border:1px solid var(--ln);border-radius:9px;background:var(--s2);font-size:14px}
+.live-demos button:enabled:hover{border-color:var(--ac);color:var(--ac)}
 .live-results{margin:0;padding-inline-start:24px;color:var(--t2)}
 .live-results li+li{margin-top:8px}
 </style>
@@ -505,6 +508,12 @@ p.lead{font:400 20px/1.62 var(--fd)}p.b{font:400 18px/1.68 var(--fd);max-width:6
  <form class="card live-form" id="live-form" aria-describedby="live-help">
   <label for="live-abstract">Medical abstract</label>
   <p class="m" id="live-help">Paste an abstract to predict the role of each sentence. Text is sent to Hugging Face for classification.</p>
+  <div class="live-demos" role="group" aria-labelledby="live-demo-label">
+   <span class="m" id="live-demo-label">Load a fictional example</span>
+   <button type="button" data-demo="hypertension">Blood pressure pills</button>
+   <button type="button" data-demo="exercise">Exercise for knee pain</button>
+   <button type="button" data-demo="reminders">Clinic visit reminders</button>
+  </div>
   <textarea id="live-abstract" maxlength="6000" required></textarea>
   <button type="submit">Classify abstract</button>
   <p class="m" id="live-status" role="status"></p>
@@ -946,23 +955,42 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{setHH();s
 
 const liveForm = $('#live-form');
 const liveAbstract = $('#live-abstract');
-const liveButton = liveForm.querySelector('button');
+const liveButton = liveForm.querySelector('button[type="submit"]');
 const liveStatus = $('#live-status');
 const liveResults = $('#live-results');
+const liveDemos = liveForm.querySelectorAll('[data-demo]');
 const formatScore = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 });
+const demoAbstracts = {
+  hypertension: S.map(([, sentence]) => `${sentence}.`).join(' '),
+  exercise: 'Knee osteoarthritis can make it difficult for adults to stay physically active. We evaluated whether supervised exercise reduced knee pain. In a randomised trial, 120 adults received either a supervised exercise programme or an information booklet for eight weeks. Participants recorded their pain on a ten-point scale at baseline and after eight weeks. Pain scores fell by 1.8 points in the exercise group and 0.6 points in the booklet group. Supervised exercise reduced short-term knee pain in this study.',
+  reminders: 'Missed follow-up visits can interrupt ongoing care. We tested whether text reminders increased clinic attendance. We randomly assigned 240 patients to receive a text reminder two days before their appointment or to receive usual scheduling instructions. Attendance was 86% in the reminder group and 74% in the usual-care group. Text reminders improved attendance at scheduled follow-up visits.',
+};
+
+function clearLiveResults() {
+  liveResults.hidden = true;
+  liveResults.replaceChildren();
+}
+
+for (const demo of liveDemos) {
+  demo.addEventListener('click', () => {
+    liveAbstract.value = demoAbstracts[demo.dataset.demo];
+    clearLiveResults();
+    liveStatus.textContent = 'Example loaded.';
+  });
+}
 
 liveForm.addEventListener('submit', async event => {
   event.preventDefault();
   if (liveButton.disabled) return;
   const abstract = liveAbstract.value.trim();
-  liveResults.hidden = true;
-  liveResults.replaceChildren();
+  clearLiveResults();
   if (!abstract) {
     liveStatus.textContent = 'Enter an abstract to classify.';
     return;
   }
 
   liveButton.disabled = true;
+  liveDemos.forEach(demo => { demo.disabled = true; });
   liveAbstract.readOnly = true;
   liveStatus.textContent = 'Classifying sentences…';
   try {
@@ -989,6 +1017,7 @@ liveForm.addEventListener('submit', async event => {
     liveStatus.textContent = 'Could not reach the classifier. Try again.';
   } finally {
     liveButton.disabled = false;
+    liveDemos.forEach(demo => { demo.disabled = false; });
     liveAbstract.readOnly = false;
   }
 });
