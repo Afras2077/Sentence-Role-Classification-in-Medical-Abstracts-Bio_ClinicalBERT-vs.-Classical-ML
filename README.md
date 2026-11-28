@@ -11,6 +11,8 @@ Department of Data Science, National University of Computer and Emerging Science
 **Team** Azan Wasty (24L-2557), Nauman Iqbal (24L-2565), and Afras Shahnawaz (24L-2547)\
 **Instructor** Hajra Waheed
 
+[GitHub repository](https://github.com/Afras2077/Sentence-Role-Classification-in-Medical-Abstracts-Bio_ClinicalBERT-vs.-Classical-ML) · [Submission branch](https://github.com/Afras2077/Sentence-Role-Classification-in-Medical-Abstracts-Bio_ClinicalBERT-vs.-Classical-ML/tree/feature/hugging-face-model)
+
 ## Contents
 
 - [Interactive website](#interactive-website)
@@ -18,7 +20,7 @@ Department of Data Science, National University of Computer and Emerging Science
 - [Held-out benchmark](#held-out-benchmark)
 - [Error analysis and limitations](#error-analysis-and-limitations)
 - [Reproduce the experiments](#reproduce-the-experiments)
-- [Repository guide](#repository-guide)
+- [Submission files](#submission-files)
 - [References](#references)
 
 ## Interactive website
@@ -77,7 +79,25 @@ The evaluation covers held-out abstracts from PubMed 20k RCT and one training se
 
 ## Reproduce the experiments
 
-From the repository root, install the research dependencies with `python -m pip install -r requirements.txt`. The transformer notebooks were run on a Tesla T4 GPU. The repository contains the raw splits under `pubmed-rct/PubMed_20k_RCT/`.
+### Setup
+
+Use Python 3.12 and clone the submission branch.
+
+```bash
+git clone --branch feature/hugging-face-model https://github.com/Afras2077/Sentence-Role-Classification-in-Medical-Abstracts-Bio_ClinicalBERT-vs.-Classical-ML.git medical-abstracts
+cd medical-abstracts
+python -m venv .venv
+```
+
+Activate the environment with `\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` on macOS or Linux. Then install the research dependencies.
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### Usage
+
+Use [Try the model](#interactive-website) for interactive predictions. To reproduce the experiments, open the notebook for the relevant phase or use the Phase 4 command below. The transformer notebooks were run on a Tesla T4 GPU. The raw splits are included under `pubmed-rct/PubMed_20k_RCT/`.
 
 | Notebook | Purpose |
 | --- | --- |
@@ -97,15 +117,15 @@ python -m scripts.train_and_evaluate_phase4 \
 
 Run `python -m scripts.train_demo_models` to rebuild the website's classical model bundle. Run `python -m pytest -q` to run the project tests.
 
-## Repository guide
+## Submission files
 
-| Path | Contents |
+| Item | Files and instructions |
 | --- | --- |
-| [`index.html`](index.html), [`api/`](api/), [`vercel.json`](vercel.json) | Interactive website, inference endpoints, and Vercel configuration. |
-| [`src/`](src/), [`configs/`](configs/) | Data parsing, TF-IDF and position features, model training, and evaluation. |
-| [`notebooks/`](notebooks/), [`scripts/`](scripts/) | Experimental notebooks and command-line training scripts. |
-| [`results/`](results/) | Reports, metric CSVs, and test predictions and logits. |
-| [`docs/`](docs/), [`tests/`](tests/) | Project reports and automated tests. |
+| Updated notebooks and Python source | [Phase 4 training notebook](notebooks/F26_07_improved_transformer.ipynb) · [Phase 5 diagnostics](notebooks/F26_07_phase_5.ipynb) · [Python source](src/) · [Tests](tests/) |
+| Setup and usage | [Research environment setup](#setup) · [Usage](#usage) |
+| Scripts and supporting files | [Training and evaluation scripts](scripts/) · [Requirements](requirements.txt) · [Configuration](configs/) · [Dataset splits](pubmed-rct/PubMed_20k_RCT/) · [Results](results/) |
+| Website and model files | [Website](index.html) · [Inference endpoints](api/) · [Vercel configuration](vercel.json) · [Classical model bundle](models/classical/demo.joblib) |
+| Final report | The updated submission PDF is pending. [Project report currently in the repository](docs/F26-07.pdf) |
 
 ## References
 
