@@ -273,7 +273,7 @@ p.lead{font:400 20px/1.62 var(--fd)}p.b{font:400 18px/1.68 var(--fd);max-width:6
 /* live classifier */
 .live-form{display:grid;gap:12px;padding:18px}
 .live-form label{font-weight:600}
-.live-form textarea{width:100%;min-height:120px;resize:vertical;padding:12px;border:1px solid var(--ln);border-radius:9px;background:var(--s2);color:var(--t1);font:inherit}
+.live-form textarea{width:100%;min-height:120px;resize:none;overflow-y:hidden;padding:12px;border:1px solid var(--ln);border-radius:9px;background:var(--s2);color:var(--t1);font:inherit}
 .live-form button[type=submit]{justify-self:start;padding:8px 14px;border-radius:9px;background:var(--acs);color:var(--ac);font-weight:700}
 .live-form button:disabled{opacity:.6;cursor:wait}
 .live-demos{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -971,9 +971,21 @@ function clearLiveResults() {
   liveResults.replaceChildren();
 }
 
+function resizeLiveAbstract() {
+  liveAbstract.style.height = 'auto';
+  const borders = liveAbstract.offsetHeight - liveAbstract.clientHeight;
+  liveAbstract.style.height = `${liveAbstract.scrollHeight + borders}px`;
+}
+
+liveAbstract.addEventListener('input', resizeLiveAbstract);
+addEventListener('resize', resizeLiveAbstract);
+document.fonts?.ready.then(resizeLiveAbstract);
+resizeLiveAbstract();
+
 for (const demo of liveDemos) {
   demo.addEventListener('click', () => {
     liveAbstract.value = demoAbstracts[demo.dataset.demo];
+    resizeLiveAbstract();
     clearLiveResults();
     liveStatus.textContent = 'Example loaded.';
   });

@@ -1,4 +1,4 @@
-const modelUrl = 'https://router.huggingface.co/hf-inference/models/CoderGamax/medical-paper-abstract-classifier';
+const modelUrl = 'https://codergamax-medical-abstract-api.hf.space/gradio_api/call/predict';
 const roles = new Set(['BACKGROUND', 'OBJECTIVE', 'METHODS', 'RESULTS', 'CONCLUSIONS']);
 const segmenter = new Intl.Segmenter('en', { granularity: 'sentence' });
 
@@ -6,26 +6,50 @@ function error(message, status, headers) {
   return Response.json({ error: message }, { status, headers });
 }
 
-async function classifySentence(sentence, index, total, url, token, signal) {
+async function requestModel(url, payload, options) {
+  const response = await fetch(url, {
+    ...options,
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw Object.assign(new Error('Model request failed'), { status: response.status });
+  }
+  return response.json();
+}
+
+async function requestSpace(url, input, options) {
+  const { event_id: eventId } = await requestModel(url, { data: [input] }, options);
+  if (!/^[\w-]+$/.test(eventId ?? '')) throw new Error('Missing Gradio event ID');
+
+  const response = await fetch(`${url}/${eventId}`, options);
+  if (!response.ok) {
+    throw Object.assign(new Error('Model request failed'), { status: response.status });
+  }
+  const stream = await response.text();
+  const completed = stream.split(/\r?\n\r?\n/).find(frame => /^event: complete\r?$/m.test(frame));
+  const result = completed?.match(/^data: (.+)$/m)?.[1];
+  if (!result) {
+    if (/ZeroGPU quota/i.test(stream)) {
+      throw Object.assign(new Error('Space GPU quota exceeded'), { status: 429 });
+    }
+    throw new Error('Gradio prediction did not complete');
+  }
+  return JSON.parse(result);
+}
+
+async function classifySentence(sentence, index, total, url, isSpace, options) {
   const position = (index / total) * 100;
   const whole = Math.floor(position);
   // The training pipeline uses Python's round, which rounds ties to even.
   const percent = position - whole === 0.5 ? whole + (whole % 2) : Math.round(position);
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      inputs: `[LINE ${index} OF ${total}] [PCT ${percent}%] ${sentence}`,
+  const input = `[LINE ${index} OF ${total}] [PCT ${percent}%] ${sentence}`;
+  const payload = isSpace
+    ? await requestSpace(url, input, options)
+    : await requestModel(url, {
+      inputs: input,
       parameters: { top_k: 1, truncation: true, max_length: 128 },
-    }),
-    signal,
-  });
-
-  if (!response.ok) {
-    throw Object.assign(new Error('Model request failed'), { status: response.status });
-  }
-
-  const payload = await response.json();
+    }, options);
   const prediction = Array.isArray(payload?.[0]) ? payload[0][0] : payload?.[0];
   const label = prediction?.label;
   const score = prediction?.score;
@@ -63,22 +87,25 @@ export default {
       return error('Enter an abstract with 30 sentences or fewer.', 400);
     }
 
+    const url = (process.env.HF_INFERENCE_URL?.trim() || modelUrl).replace(/\/+$/, '');
+    const isSpace = url.includes('/gradio_api/call/');
     const token = process.env.HF_TOKEN?.trim();
-    if (!token) return error('The live classifier has no Hugging Face token configured.', 503);
-
-    const url = process.env.HF_INFERENCE_URL?.trim() || modelUrl;
-    const signal = AbortSignal.timeout(25000);
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const options = { headers, signal: AbortSignal.timeout(50000) };
+    // ZeroGPU reserves quota for each concurrent Space job.
+    const batchSize = isSpace ? 1 : 4;
     try {
       const predictions = [];
-      for (let start = 0; start < sentences.length; start += 4) {
-        const batch = await Promise.all(sentences.slice(start, start + 4).map((sentence, index) =>
-          classifySentence(sentence, start + index, sentences.length, url, token, signal)));
+      for (let start = 0; start < sentences.length; start += batchSize) {
+        const batch = await Promise.all(sentences.slice(start, start + batchSize).map((sentence, index) =>
+          classifySentence(sentence, start + index, sentences.length, url, isSpace, options)));
         predictions.push(...batch);
       }
       return Response.json({ predictions });
     } catch (failure) {
-      if (signal.aborted) return error('The model took too long to respond. Try again.', 504);
-      if (failure.status === 429) return error('Hugging Face is rate limiting requests. Try again shortly.', 429);
+      if (options.signal.aborted) return error('The model took too long to respond. Try again.', 504);
+      if (failure.status === 429) return error('The Hugging Face Space is rate limited or out of GPU quota. Try again later.', 429);
       if (failure.status === 404) return error('The Hugging Face inference endpoint is unavailable.', 503);
       if (failure.status === 503) return error('The model is temporarily unavailable. Try again shortly.', 503);
       return error('Hugging Face could not classify this abstract.', 502);

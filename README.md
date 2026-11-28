@@ -20,9 +20,9 @@
 
 ## Website inference
 
-The **Try the model** form calls the Vercel function at `/api/classify`. It splits an abstract into sentences, formats each with the position prefix used during training, and sends it to the [Hugging Face model](https://huggingface.co/CoderGamax/medical-paper-abstract-classifier).
+The **Try the model** form calls `/api/classify`. It splits an abstract into sentences, formats each with the position prefix used during training, and sends it to the [public Hugging Face Space](https://huggingface.co/spaces/CoderGamax/medical-abstract-api) that runs the trained model.
 
-In Vercel **Settings → Environment Variables**, set `HF_TOKEN` for Preview and redeploy. The token needs access to the model's inference service. The default URL uses Hugging Face's `hf-inference` router, which requires that an inference provider serve this model. If using a dedicated Hugging Face Inference Endpoint for this model, also set `HF_INFERENCE_URL` to that endpoint's URL. Apply the same variables to Production when deploying there.
+For a local preview, run `node scripts/serve.mjs` with Node.js 20 or later and open [http://127.0.0.1:3000](http://127.0.0.1:3000). Both the local preview and Vercel use the public Space by default. Set `HF_TOKEN` server-side to authenticate requests and use your account's ZeroGPU quota. Set `HF_INFERENCE_URL` only to override the prediction URL.
 
 ---
 
