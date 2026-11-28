@@ -1,6 +1,7 @@
 {
   "cleanUrls": true,
   "functions": {
-    "api/classify.mjs": { "maxDuration": 60 }
+    "api/classify.mjs": { "maxDuration": 60 },
+    "api/baselines.py": { "maxDuration": 60 }
   }
 }

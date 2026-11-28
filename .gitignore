@@ -24,6 +24,7 @@ data/processed/*.csv
 models/transformers/
 models/classical/*.pkl
 models/classical/*.joblib
+!models/classical/demo.joblib
 !models/classical/.gitkeep
 !models/transformers/.gitkeep
 results/*.pt
