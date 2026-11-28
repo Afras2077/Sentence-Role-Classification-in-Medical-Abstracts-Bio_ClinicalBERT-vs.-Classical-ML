@@ -28,7 +28,7 @@ This directory contains the interactive Jupyter notebooks for Project **F26-07**
      - Confusion matrices and error distribution across sentence position deciles.
 
 ### 3. `F26_07_improved_transformer.ipynb`
-- **Phase 4 State-of-the-Art Transformer Pipeline Notebook**.
+- **Canonical Phase 4 training and evaluation notebook.** The saved run reports 0.9143 test accuracy and 0.8705 macro-F1.
 - Self-contained, 100% live execution notebook for Google Colab (Tesla T4 GPU).
 - Incorporates:
   1. **Position-Conditioned Prompting:** Injects `[LINE i OF n] [PCT p%] <text>` to close the structural feature gap.
@@ -38,3 +38,7 @@ This directory contains the interactive Jupyter notebooks for Project **F26-07**
   5. **Diagnostic Error Analysis:** Analyzes accuracy across 10 position deciles ($d=0 \dots 9$) and 4 sentence length quartiles.
   6. **Algorithmic Bias & Fairness Audit:** Computes minority recall parity, position boundary equity, and sentence length disparity ratios.
   7. **Direct CSV Export:** Saves all computed results to disk without hardcoded or synthesized values.
+
+### 4. `F26_07_phase_5.ipynb`
+
+- **Phase 5 error analysis and diagnostic figures.** This notebook retains the Phase 4 pipeline cells and adds analysis of confusion pairs, sentence position, and sentence length. Use the canonical Phase 4 notebook to reproduce training and Phase 5 to inspect the diagnostic figures.
