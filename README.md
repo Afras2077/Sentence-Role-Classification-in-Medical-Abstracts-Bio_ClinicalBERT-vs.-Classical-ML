@@ -15,13 +15,33 @@ Department of Data Science, National University of Computer and Emerging Science
 
 ## Contents
 
+- [Project overview and research questions](#project-overview-and-research-questions)
 - [Interactive website](#interactive-website)
 - [Dataset and methodology](#dataset-and-methodology)
 - [Held-out benchmark](#held-out-benchmark)
 - [Error analysis and limitations](#error-analysis-and-limitations)
+- [Future work on evidence retrieval](#future-work-on-evidence-retrieval)
+- [Implementation challenges](#implementation-challenges)
 - [Reproduce the experiments](#reproduce-the-experiments)
+- [Repository guide](#repository-guide)
 - [Submission files](#submission-files)
 - [References](#references)
+
+## Project overview and research questions
+
+Randomized controlled trial abstracts often contain study rationale, design, and findings in a single block of text. Sentence-role classification makes that structure explicit and helps readers locate the evidence they need.
+
+| Role | Meaning |
+| --- | --- |
+| `BACKGROUND` | Context, epidemiology, and the study rationale. |
+| `OBJECTIVE` | The study aim, hypothesis, or endpoint. |
+| `METHODS` | Trial design, participants, interventions, and analysis. |
+| `RESULTS` | Observed outcomes, effect sizes, and statistical results. |
+| `CONCLUSIONS` | Interpretation, implications, and directions for further research. |
+
+1. How accurately can classical TF-IDF models classify sentence roles from text?
+2. How do biomedical transformers and models with positional features compare on the same held-out abstracts?
+3. How do training time, prediction latency, and hardware requirements differ across the models?
 
 ## Interactive website
 
@@ -46,9 +66,25 @@ The study uses the original-number version of **PubMed 20k RCT**. The train, val
 | Validation | 2,500 | 30,212 |
 | Test | 2,500 | 30,135 |
 
+### Training label distribution
+
+| Role | Sentences | Share |
+| --- | ---: | ---: |
+| Methods | 59,353 | 33.0% |
+| Results | 57,953 | 32.2% |
+| Conclusions | 27,168 | 15.1% |
+| Background | 21,727 | 12.1% |
+| Objective | 13,839 | 7.7% |
+
+### Model configurations
+
 - **Classical baselines.** SGD logistic regression uses up to 200,000 TF-IDF unigram and bigram features. Random Forest and XGBoost use up to 20,000. A second logistic regression model adds 14 features for position deciles, sentence boundaries, numeric content, and sentence length. [Feature engineering](src/features/feature_engineering.py) · [Classical training pipeline](src/models/classical/train_classical.py)
 - **Transformer baseline.** Bio_ClinicalBERT was fine-tuned on sentence text with a maximum sequence length of 128 tokens. [Phase 3 notebook](notebooks/F26-07.ipynb)
 - **Final transformer.** The PubMedBERT configuration adds a `[LINE i OF N] [PCT p%]` prefix and uses inverse-frequency class weights in the training loss. The position prefix uses a zero-based sentence index. [Phase 4 notebook](notebooks/F26_07_improved_transformer.ipynb) · [Fine-tuned checkpoint](https://huggingface.co/CoderGamax/medical-paper-abstract-classifier)
+
+The classical vectorizers use sublinear term-frequency scaling and a minimum document frequency of three. Logistic regression uses log loss, L2 regularization with `alpha=2e-6`, balanced class weights, and up to 30 epochs. Random Forest uses 100 trees with a minimum of three samples per leaf. The study's XGBoost configuration uses 300 rounds, depth six, a learning rate of 0.2, and row and feature sampling rates of 0.8 and 0.5. [Training pipeline](src/models/classical/train_classical.py)
+
+The transformer experiments use a training batch size of 32, five epochs, a learning rate of `2e-5`, and mixed-precision training on a Tesla T4. The baseline is Bio_ClinicalBERT, which draws on PubMed and MIMIC-III clinical notes. The final configuration uses the abstract-pretrained PubMedBERT backbone and weights each role's loss by the inverse of its training frequency. [Bio_ClinicalBERT](https://huggingface.co/emilyalsentzer/Bio_ClinicalBERT) · [PubMedBERT](https://huggingface.co/microsoft/BiomedNLP-PubMedBERT-base-uncased-abstract)
 
 ## Held-out benchmark
 
@@ -71,13 +107,74 @@ Adding positional features raised logistic regression's macro-F1 by **6.65 point
 | Results | 0.9681 | 0.9277 | 0.9475 | 9,713 |
 | Conclusions | 0.9387 | 0.9619 | 0.9502 | 4,571 |
 
+### Agreement, validation scores, and runtime
+
+| Study model | Cohen's kappa | Validation macro-F1 | Training time (s) | Inference (s per 1,000 sentences) | Reported hardware |
+| --- | ---: | ---: | ---: | ---: | --- |
+| PubMedBERT + position + class weights | 0.8850 | 0.8726 | 4,998.9 | 1.723 | Tesla T4 |
+| Logistic regression + position | 0.8378 | 0.8329 | 11.7 | 0.073 | CPU |
+| Bio_ClinicalBERT, text only | 0.8247 | 0.8253 | 4,999.7 | 1.656 | Tesla T4 |
+| Logistic regression, text only | 0.7630 | 0.7733 | 9.3 | 0.073 | CPU |
+| XGBoost, text only | 0.7149 | 0.7392 | 78.6 | 0.045 | CPU |
+| Random Forest, text only | 0.6946 | 0.7230 | 159.8 | 0.067 | CPU |
+
+These timings come from the research runs and reflect their recorded hardware. [Benchmark CSV](results/metrics/phase4_comparison_benchmark.csv)
+
+### Phase 3 per-role results and significance tests
+
+| Role | Logistic regression F1 | Bio_ClinicalBERT precision | Bio_ClinicalBERT recall | Bio_ClinicalBERT F1 | F1 gain in Phase 4 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Background | 0.655 | 0.701 | 0.752 | 0.726 | +0.0769 |
+| Objective | 0.614 | 0.699 | 0.614 | 0.654 | +0.0416 |
+| Methods | 0.904 | 0.927 | 0.950 | 0.938 | +0.0186 |
+| Results | 0.885 | 0.917 | 0.923 | 0.920 | +0.0275 |
+| Conclusions | 0.757 | 0.863 | 0.807 | 0.834 | +0.1162 |
+
+The Phase 3 significance tests compare text-only Bio_ClinicalBERT with each text-only classical baseline. The tests use 1,000 abstract-level bootstrap resamples and a Bonferroni threshold of 0.0167 for the three McNemar comparisons. [Per-role metrics](results/metrics/phase3_per_class_metrics.csv) · [Significance results](results/metrics/phase3_significance.csv)
+
+| Text-only baseline | Bio_ClinicalBERT macro-F1 gain | 95% bootstrap interval | Baseline alone correct | Bio_ClinicalBERT alone correct | McNemar p-value |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Logistic regression | +0.0512 | [+0.0456, +0.0570] | 1,046 | 2,439 | 2.3e-126 |
+| XGBoost | +0.0838 | [+0.0775, +0.0898] | 1,092 | 3,611 | 5.0e-311 |
+| Random Forest | +0.1008 | [+0.0943, +0.1070] | 1,078 | 4,020 | <1e-300 |
+
 ## Error analysis and limitations
 
 PubMedBERT classified **27,553** of 30,135 test sentences correctly. Its largest error was **Objective → Background** (709 sentences), followed by **Background → Objective** (543). Accuracy was **78.50%** in the first position decile and **98.08%** in the last. Across sentence-length quartiles, accuracy ranged from **90.57% to 92.40%**. The Phase 5 notebook examines these patterns and generates the diagnostic figures. [Phase 5 notebook](notebooks/F26_07_phase_5.ipynb) · [Confusion matrix](results/metrics/phase4_confusion_matrix.csv) · [Position analysis](results/live_error_analysis_position.csv) · [Length analysis](results/live_error_analysis_length.csv)
 
 The evaluation covers held-out abstracts from PubMed 20k RCT and one training seed. PubMedBERT, position prompts, and class weighting changed together, so the measured gain describes the combined configuration. One application for literature review is grouping reported outcomes separately from descriptions of study design. [Evaluation report](results/reports/phase4_live_evaluation_report.md)
 
+### Confusion patterns and subgroup results
+
+The Phase 4 report counts 2,582 errors, compared with 3,923 for the Phase 3 text-only transformer, a reduction of 1,341 errors (34.2%). Other frequent errors were Results → Methods (428), Results → Conclusions (267), Methods → Results (160), and Conclusions → Results (123). [Evaluation report](results/reports/phase4_live_evaluation_report.md)
+
+| Abstract position decile | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Accuracy | 78.50% | 84.54% | 90.35% | 93.26% | 95.83% | 97.13% | 96.15% | 93.18% | 93.93% | 98.08% |
+
+| Sentence length quartile | Characters | Accuracy |
+| --- | --- | ---: |
+| Q1 | At most 86 | 91.74% |
+| Q2 | 87–134 | 91.01% |
+| Q3 | 135–196 | 90.57% |
+| Q4 | At least 197 | 92.40% |
+
+The subgroup audit measured Objective recall at 0.6695 and Methods recall at 0.9700, a recall ratio of 0.6902. Accuracy at the abstract boundaries was 84.89% and accuracy in the interior was 93.14%, a ratio of 0.9114. The shortest and longest sentence quartiles differed by 0.66 accuracy points. [Subgroup audit](results/live_fairness_audit.csv)
+
+## Future work on evidence retrieval
+
+Sentence roles could help retrieval systems group text into evidence units, distinguish trial findings from background, and select Results and Conclusions sentences for review. A follow-up study could compare role-aware and standard retrieval and measure the effect on evidence coverage and factual grounding. [Project report currently in the repository](docs/F26-07.pdf)
+
+## Implementation challenges
+
+- **GPU memory.** The transformer runs used mixed precision and dynamic batch padding to fit on a Tesla T4.
+- **Class imbalance.** Inverse-frequency weights increased the training loss contribution of less frequent roles such as Objective.
+- **Evaluation leakage.** Train, validation, and test sets were kept disjoint by abstract.
+- **Label ambiguity.** Trial aims sometimes read like background, and numeric details can describe either methods or results.
+
 ## Reproduce the experiments
+
+From the repository root, install the research dependencies with `python -m pip install -r requirements.txt`. The transformer notebooks were run on a Tesla T4 GPU. The repository contains the raw splits under `pubmed-rct/PubMed_20k_RCT/`.
 
 ### Setup
 
@@ -116,6 +213,20 @@ python -m scripts.train_and_evaluate_phase4 \
 ```
 
 Run `python -m scripts.train_demo_models` to rebuild the website's classical model bundle. Run `python -m pytest -q` to run the project tests.
+
+### Preprocessing and classical benchmarks
+
+The modular parser reads the included PubMed RCT files into data frames with the sentence text, role, and position. The Phase 3 notebook shows how to fit and evaluate the classical baselines. For a script-based run, call `train_classical_pipeline` with the three parsed splits and `LABEL2ID`. The fitted weights and vectorizers are saved under `models/classical/`. [Parser](src/data/preprocess.py) · [Classical training script](src/models/classical/train_classical.py) · [Phase 3 notebook](notebooks/F26-07.ipynb)
+
+## Repository guide
+
+| Path | Contents |
+| --- | --- |
+| [`index.html`](index.html), [`api/`](api/), [`vercel.json`](vercel.json) | Interactive website, inference endpoints, and Vercel configuration. |
+| [`src/`](src/), [`configs/`](configs/) | Data parsing, TF-IDF and position features, model training, and evaluation. |
+| [`notebooks/`](notebooks/), [`scripts/`](scripts/) | Experimental notebooks and command-line training scripts. |
+| [`results/`](results/) | Reports, metric CSVs, and test predictions and logits. |
+| [`docs/`](docs/), [`tests/`](tests/) | Project reports and automated tests. |
 
 ## Submission files
 
