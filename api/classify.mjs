@@ -1,6 +1,5 @@
 const modelUrl = 'https://codergamax-medical-abstract-api.hf.space/gradio_api/call/predict';
 const roles = new Set(['BACKGROUND', 'OBJECTIVE', 'METHODS', 'RESULTS', 'CONCLUSIONS']);
-const segmenter = new Intl.Segmenter('en', { granularity: 'sentence' });
 
 function error(message, status, headers) {
   return Response.json({ error: message }, { status, headers });
@@ -38,27 +37,6 @@ async function requestSpace(url, input, options) {
   return JSON.parse(result);
 }
 
-async function classifySentence(sentence, index, total, url, isSpace, options) {
-  const position = (index / total) * 100;
-  const whole = Math.floor(position);
-  // The training pipeline uses Python's round, which rounds ties to even.
-  const percent = position - whole === 0.5 ? whole + (whole % 2) : Math.round(position);
-  const input = `[LINE ${index} OF ${total}] [PCT ${percent}%] ${sentence}`;
-  const payload = isSpace
-    ? await requestSpace(url, input, options)
-    : await requestModel(url, {
-      inputs: input,
-      parameters: { top_k: 1, truncation: true, max_length: 128 },
-    }, options);
-  const prediction = Array.isArray(payload?.[0]) ? payload[0][0] : payload?.[0];
-  const label = prediction?.label;
-  const score = prediction?.score;
-  if (!roles.has(label) || !Number.isFinite(score) || score < 0 || score > 1) {
-    throw new Error('Unexpected model response');
-  }
-  return { sentence, label, score };
-}
-
 export default {
   async fetch(request) {
     if (request.method !== 'POST') {
@@ -74,34 +52,26 @@ export default {
       return error('Enter an abstract between 1 and 6,000 characters.', 400);
     }
 
-    const sentences = [];
-    for (const { segment } of segmenter.segment(abstract.trim().replace(/\s+/g, ' '))) {
-      const previous = sentences.at(-1);
-      if (/\b(?:Dr|Mr|Mrs|Ms|Prof|Fig|Figs)\.$/i.test(previous ?? '')) {
-        sentences[sentences.length - 1] = `${previous} ${segment.trim()}`;
-      } else {
-        sentences.push(segment.trim());
-      }
-    }
-    if (sentences.length > 30) {
-      return error('Enter an abstract with 30 sentences or fewer.', 400);
-    }
-
     const url = (process.env.HF_INFERENCE_URL?.trim() || modelUrl).replace(/\/+$/, '');
     const isSpace = url.includes('/gradio_api/call/');
     const token = process.env.HF_TOKEN?.trim();
     const headers = { 'Content-Type': 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
     const options = { headers, signal: AbortSignal.timeout(50000) };
-    // ZeroGPU reserves quota for each concurrent Space job.
-    const batchSize = isSpace ? 1 : 4;
     try {
-      const predictions = [];
-      for (let start = 0; start < sentences.length; start += batchSize) {
-        const batch = await Promise.all(sentences.slice(start, start + batchSize).map((sentence, index) =>
-          classifySentence(sentence, start + index, sentences.length, url, isSpace, options)));
-        predictions.push(...batch);
+      const payload = isSpace
+        ? await requestSpace(url, abstract, options)
+        : await requestModel(url, {
+          inputs: abstract,
+          parameters: { top_k: roles.size, truncation: true, max_length: 512 },
+        }, options);
+      const scores = Array.isArray(payload?.[0]) ? payload[0] : payload;
+      if (!Array.isArray(scores) || scores.length !== roles.size || !scores.every(prediction =>
+        roles.has(prediction?.label) && Number.isFinite(prediction.score) && prediction.score >= 0 && prediction.score <= 1
+      ) || new Set(scores.map(({ label }) => label)).size !== roles.size) {
+        throw new Error('Unexpected model response');
       }
+      const predictions = scores.map(({ label, score }) => ({ label, score })).sort((a, b) => b.score - a.score);
       return Response.json({ predictions });
     } catch (failure) {
       if (options.signal.aborted) return error('The model took too long to respond. Try again.', 504);

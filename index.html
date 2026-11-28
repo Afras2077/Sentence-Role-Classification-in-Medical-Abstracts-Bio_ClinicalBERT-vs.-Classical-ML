@@ -507,7 +507,7 @@ p.lead{font:400 20px/1.62 var(--fd)}p.b{font:400 18px/1.68 var(--fd);max-width:6
  <h2>Try the model</h2>
  <form class="card live-form" id="live-form" aria-describedby="live-help">
   <label for="live-abstract">Medical abstract</label>
-  <p class="m" id="live-help">Paste an abstract to predict the role of each sentence. Text is sent to Hugging Face for classification.</p>
+  <p class="m" id="live-help">Paste an abstract to see how the model scores the full text across all five roles. Text is sent to Hugging Face for classification.</p>
   <div class="live-demos" role="group" aria-labelledby="live-demo-label">
    <span class="m" id="live-demo-label">Load a fictional example</span>
    <button type="button" data-demo="hypertension">Blood pressure pills</button>
@@ -517,7 +517,7 @@ p.lead{font:400 20px/1.62 var(--fd)}p.b{font:400 18px/1.68 var(--fd);max-width:6
   <textarea id="live-abstract" maxlength="6000" required></textarea>
   <button type="submit">Classify abstract</button>
   <p class="m" id="live-status" role="status"></p>
-  <ol class="live-results" id="live-results" aria-label="Predicted sentence roles" hidden></ol>
+  <ol class="live-results" id="live-results" aria-label="Ranked role scores for the abstract" hidden></ol>
  </form>
 </section>
 <footer><b>Azan Wasty, Nauman Iqbal, Afras Shahnawaz &middot; Instructor Hajra Waheed</b>AI2002 Artificial Intelligence, Track A, Research and Development</footer>
@@ -959,7 +959,7 @@ const liveButton = liveForm.querySelector('button[type="submit"]');
 const liveStatus = $('#live-status');
 const liveResults = $('#live-results');
 const liveDemos = liveForm.querySelectorAll('[data-demo]');
-const formatScore = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 });
+const formatScore = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 2 });
 const demoAbstracts = {
   hypertension: S.map(([, sentence]) => `${sentence}.`).join(' '),
   exercise: 'Knee osteoarthritis can make it difficult for adults to stay physically active. We evaluated whether supervised exercise reduced knee pain. In a randomised trial, 120 adults received either a supervised exercise programme or an information booklet for eight weeks. Participants recorded their pain on a ten-point scale at baseline and after eight weeks. Pain scores fell by 1.8 points in the exercise group and 0.6 points in the booklet group. Supervised exercise reduced short-term knee pain in this study.',
@@ -994,9 +994,9 @@ for (const demo of liveDemos) {
 liveForm.addEventListener('submit', async event => {
   event.preventDefault();
   if (liveButton.disabled) return;
-  const abstract = liveAbstract.value.trim();
+  const abstract = liveAbstract.value;
   clearLiveResults();
-  if (!abstract) {
+  if (!abstract.trim()) {
     liveStatus.textContent = 'Enter an abstract to classify.';
     return;
   }
@@ -1004,7 +1004,7 @@ liveForm.addEventListener('submit', async event => {
   liveButton.disabled = true;
   liveDemos.forEach(demo => { demo.disabled = true; });
   liveAbstract.readOnly = true;
-  liveStatus.textContent = 'Classifying sentences…';
+  liveStatus.textContent = 'Classifying the abstract…';
   try {
     const response = await fetch('/api/classify', {
       method: 'POST',
@@ -1016,15 +1016,15 @@ liveForm.addEventListener('submit', async event => {
       liveStatus.textContent = data.error || 'The classifier could not process this abstract.';
       return;
     }
-    for (const { sentence, label, score } of data.predictions) {
+    for (const { label, score } of data.predictions) {
       const item = document.createElement('li');
       const role = document.createElement('strong');
-      role.textContent = `${R.find(name => name.toUpperCase() === label) || label} (${formatScore.format(score)})`;
-      item.append(role, ` — ${sentence}`);
+      role.textContent = R.find(name => name.toUpperCase() === label) || label;
+      item.append(role, ` (${formatScore.format(score)})`);
       liveResults.append(item);
     }
     liveResults.hidden = false;
-    liveStatus.textContent = `Classified ${data.predictions.length} ${data.predictions.length === 1 ? 'sentence' : 'sentences'}.`;
+    liveStatus.textContent = 'Classified the full abstract.';
   } catch {
     liveStatus.textContent = 'Could not reach the classifier. Try again.';
   } finally {
