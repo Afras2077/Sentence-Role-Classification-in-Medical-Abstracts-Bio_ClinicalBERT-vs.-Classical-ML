@@ -22,7 +22,19 @@
 
 The **Try the model** form splits an abstract into sentences and shows predictions side by side. `/api/classify` calls the [Hugging Face Space](https://huggingface.co/spaces/CoderGamax/medical-abstract-api) with each sentence and its position in the abstract. `/api/baselines` uses the same sentences for text-only logistic regression, logistic regression with positional features, XGBoost, and Random Forest. The demo examples have reference labels for scoring. The table uses the reported PubMedBERT macro-F1 and the fitted classical models' macro-F1 on the same held-out test set.
 
-For a local preview, install the website dependencies with `python -m pip install .` using Python 3.12. Run `node scripts/serve.mjs` with Node.js 20 or later and open [http://127.0.0.1:3000](http://127.0.0.1:3000). Set `HF_TOKEN` server-side to authenticate requests and use your account's ZeroGPU quota. Set `HF_INFERENCE_URL` to override the prediction URL.
+### Local preview
+
+Install the website dependencies with `python -m pip install .` using Python 3.12. Run `node scripts/serve.mjs` with Node.js 20 or later and open [Try the model](http://127.0.0.1:3000/#try-model). Set `HF_TOKEN` in the server environment to authenticate PubMedBERT requests and use your account's ZeroGPU quota. Set `HF_INFERENCE_URL` to override the default Hugging Face Space URL.
+
+### Deploy to Vercel
+
+Deploy `feature/hugging-face-model` from the repository root using Vercel's **Other** framework preset. Vercel runs `/api/baselines` as a Python 3.12 function and installs its dependencies from [`pyproject.toml`](pyproject.toml). It loads the four fitted classical models and their TF-IDF vectorizers from the bundled `models/classical/demo.joblib` file (about 80 MB) and runs inference on CPU. [Vercel Python functions](https://vercel.com/docs/functions/runtimes/python/api-directory)
+
+Set `HF_TOKEN` as a server-side environment variable for the Vercel Preview or Production environment that will run PubMedBERT. Those credentials apply only to `/api/classify`. [Vercel environment variables](https://vercel.com/docs/environment-variables/managing-environment-variables)
+
+All five prediction paths have been verified locally. On the Vercel Preview, load **Clinic visit reminders** and confirm that each sentence has a prediction in all five columns. Include the first request in this check so it covers loading the classical model bundle within the function duration in [`vercel.json`](vercel.json).
+
+### Regenerate the demo models
 
 Run `python -m scripts.train_demo_models` to regenerate the bundled classical models from the PubMed 20k RCT training split. The live XGBoost fit uses a stratified sample of 18,000 training sentences, 40 boosting rounds, and 32 histogram bins. The study's XGBoost benchmark uses the full training split and 300 rounds.
 
@@ -30,6 +42,7 @@ Run `python -m scripts.train_demo_models` to regenerate the bundled classical mo
 
 ## 📖 Table of Contents
 
+- [Website Inference](#website-inference)
 - [Overview & Problem Statement](#-overview--problem-statement)
 - [Research Questions](#-research-questions)
 - [Dataset (PubMed 20k RCT)](#-dataset-pubmed-20k-rct)
