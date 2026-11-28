@@ -1,7 +1,4 @@
-requirements.txt
-notebooks/
-results/
-src/
-*.py
-*.ipynb
-docs/
+/*
+!*.html
+!api/
+!vercel.json

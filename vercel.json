@@ -1,3 +1,6 @@
 {
-  "cleanUrls": true
+  "cleanUrls": true,
+  "functions": {
+    "api/classify.mjs": { "maxDuration": 30 }
+  }
 }

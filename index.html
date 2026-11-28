@@ -270,6 +270,14 @@ p.lead{font:400 20px/1.62 var(--fd)}p.b{font:400 18px/1.68 var(--fd);max-width:6
 /* walkthrough refined */
 .flow{gap:0}.flow i{min-width:0;box-shadow:inset -3px 0 0 var(--s);transition:flex-grow .6s var(--e)}
 .grid3>div{gap:10px}
+/* live classifier */
+.live-form{display:grid;gap:12px;padding:18px}
+.live-form label{font-weight:600}
+.live-form textarea{width:100%;min-height:120px;resize:vertical;padding:12px;border:1px solid var(--ln);border-radius:9px;background:var(--s2);color:var(--t1);font:inherit}
+.live-form button{justify-self:start;padding:8px 14px;border-radius:9px;background:var(--acs);color:var(--ac);font-weight:700}
+.live-form button:disabled{opacity:.6;cursor:wait}
+.live-results{margin:0;padding-inline-start:24px;color:var(--t2)}
+.live-results li+li{margin-top:8px}
 </style>
 
 <header id="hd">
@@ -492,6 +500,17 @@ p.lead{font:400 20px/1.62 var(--fd)}p.b{font:400 18px/1.68 var(--fd);max-width:6
  <div><b>Descriptive results</b>The gap to logistic regression compares configurations, not a tested explanation.</div>
  <div><b>Sentence by sentence</b>Neighbouring sentences are not used yet. A BiLSTM-CRF or cross-sentence transformer is the next test.</div></div>
 </section>
+<section class="sec" id="try-model" style="--c:var(--ac)">
+ <h2>Try the model</h2>
+ <form class="card live-form" id="live-form" aria-describedby="live-help">
+  <label for="live-abstract">Medical abstract</label>
+  <p class="m" id="live-help">Paste an abstract to predict the role of each sentence. Text is sent to Hugging Face for classification.</p>
+  <textarea id="live-abstract" maxlength="6000" required></textarea>
+  <button type="submit">Classify abstract</button>
+  <p class="m" id="live-status" role="status"></p>
+  <ol class="live-results" id="live-results" aria-label="Predicted sentence roles" hidden></ol>
+ </form>
+</section>
 <footer><b>Azan Wasty, Nauman Iqbal, Afras Shahnawaz &middot; Instructor Hajra Waheed</b>AI2002 Artificial Intelligence, Track A, Research and Development</footer>
 </main>
 
@@ -506,7 +525,7 @@ const F3=[[.701,.752,.726],[.699,.614,.654],[.927,.950,.938],[.917,.923,.920],[.
 const hdr=$('#hd'),hh=()=>hdr.offsetHeight;
 function setHH(){document.documentElement.style.setProperty('--hh',hdr.offsetHeight+'px')}
 /* menu */
-const SEC=[['background','Background','var(--c0)'],['objective','Objective','var(--c1)'],['how-it-works','How it works','var(--ac)'],['methods','Methods','var(--c2)'],['results','Results','var(--c3)'],['conclusions','Conclusions','var(--c4)']];
+const SEC=[['background','Background','var(--c0)'],['objective','Objective','var(--c1)'],['how-it-works','How it works','var(--ac)'],['methods','Methods','var(--c2)'],['results','Results','var(--c3)'],['conclusions','Conclusions','var(--c4)'],['try-model','Try the model','var(--ac)']];
 const nav=$('#nav');
 nav.innerHTML='<span class="ind" id="ind"></span>'+SEC.map(([id,l,c])=>`<a href="#${id}" data-id="${id}" style="--c:${c}"><span>${l}</span></a>`).join('');
 let curId='';
@@ -924,6 +943,55 @@ addEventListener('scroll',req,{passive:true});
 addEventListener('resize',()=>{setHH();setActive(curId||activeId(),true);req()});
 setHH();setActive(activeId(),true);tick();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{setHH();setActive(curId,true);tick()});
+
+const liveForm = $('#live-form');
+const liveAbstract = $('#live-abstract');
+const liveButton = liveForm.querySelector('button');
+const liveStatus = $('#live-status');
+const liveResults = $('#live-results');
+const formatScore = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 });
+
+liveForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (liveButton.disabled) return;
+  const abstract = liveAbstract.value.trim();
+  liveResults.hidden = true;
+  liveResults.replaceChildren();
+  if (!abstract) {
+    liveStatus.textContent = 'Enter an abstract to classify.';
+    return;
+  }
+
+  liveButton.disabled = true;
+  liveAbstract.readOnly = true;
+  liveStatus.textContent = 'Classifying sentences…';
+  try {
+    const response = await fetch('/api/classify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ abstract }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      liveStatus.textContent = data.error || 'The classifier could not process this abstract.';
+      return;
+    }
+    for (const { sentence, label, score } of data.predictions) {
+      const item = document.createElement('li');
+      const role = document.createElement('strong');
+      role.textContent = `${R.find(name => name.toUpperCase() === label) || label} (${formatScore.format(score)})`;
+      item.append(role, ` — ${sentence}`);
+      liveResults.append(item);
+    }
+    liveResults.hidden = false;
+    liveStatus.textContent = `Classified ${data.predictions.length} ${data.predictions.length === 1 ? 'sentence' : 'sentences'}.`;
+  } catch {
+    liveStatus.textContent = 'Could not reach the classifier. Try again.';
+  } finally {
+    liveButton.disabled = false;
+    liveAbstract.readOnly = false;
+  }
+});
 </script>
 
 </body></html>

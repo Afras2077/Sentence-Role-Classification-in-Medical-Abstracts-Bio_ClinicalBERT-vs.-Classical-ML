@@ -18,6 +18,14 @@
 
 ---
 
+## Website inference
+
+The **Try the model** form calls the Vercel function at `/api/classify`. It splits an abstract into sentences, formats each with the position prefix used during training, and sends it to the [Hugging Face model](https://huggingface.co/CoderGamax/medical-paper-abstract-classifier).
+
+In Vercel **Settings → Environment Variables**, set `HF_TOKEN` for Preview and redeploy. The token needs access to the model's inference service. The default URL uses Hugging Face's `hf-inference` router, which requires that an inference provider serve this model. If using a dedicated Hugging Face Inference Endpoint for this model, also set `HF_INFERENCE_URL` to that endpoint's URL. Apply the same variables to Production when deploying there.
+
+---
+
 ## 📖 Table of Contents
 
 - [Overview & Problem Statement](#-overview--problem-statement)
